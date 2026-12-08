@@ -149,7 +149,7 @@ class SaveCreditNoteReceived
         $this->description = Utils::getValueOrNull($dataArray, 'description');
         $this->roundingType = Utils::getValueOrNull($dataArray, 'rounding_type');
         $this->currencyDate = Utils::getValueOrNull($dataArray, 'currency_date');
-        $this->invoiceIssuedId = Utils::getValueOrNull($dataArray, 'invoice_issued_id');
+        $this->invoiceReceivedId = Utils::getValueOrNull($dataArray, 'invoice_received_id');
         if (array_key_exists('items', $dataArray)) {
             foreach ($dataArray['items'] as $itemData) {
                 $this->items[] = new DocumentItem($itemData);

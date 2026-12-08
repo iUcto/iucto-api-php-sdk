@@ -961,7 +961,7 @@ class IUcto
         $allData = $this->handleRequest('cash_register', Connector::GET);
 
         if (isset($allData['cash_register'])) {
-            return new CashRegisterlist($allData['cash_register']);
+            return new CashRegisterList($allData['cash_register']);
         } else {
             return array();
         }

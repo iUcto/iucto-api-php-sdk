@@ -20,6 +20,13 @@ class DirectAccountingItemBase extends RawData
     protected $id;
 
     /**
+     * Částka
+     *
+     * @var float|null
+     */
+    protected $amount;
+
+    /**
      * Cena (povinné)
      *
      * @var float(12,2)

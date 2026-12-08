@@ -7,7 +7,7 @@ namespace IUcto\Dto;
  *
  * @author iucto.cz
  */
-class CashRegisterlist extends RawData
+class CashRegisterList extends RawData
 {
 
     /** @var CashRegisterOverview */

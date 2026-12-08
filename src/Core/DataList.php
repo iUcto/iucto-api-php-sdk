@@ -39,6 +39,7 @@ abstract class DataList implements \IteratorAggregate
     /**
      * @return \ArrayIterator<TKey, TValue>
      */
+    #[\ReturnTypeWillChange]
     public function getIterator()
     {
         return new \ArrayIterator($this->getRecords());

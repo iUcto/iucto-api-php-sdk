@@ -29,6 +29,9 @@ class Utils
         if ($input instanceof DateTime) {
             return $input;
         }
+        if ($input === null) {
+            return false;
+        }
         return DateTime::createFromFormat("Y-m-d", $input);
     }
 
