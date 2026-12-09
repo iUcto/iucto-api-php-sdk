@@ -188,6 +188,7 @@ class IUcto
      *
      * @param int|null $page
      * @param int|null $pageSize
+     * @param array $filters filtry list endpointu (např. sequence_code, filtruje se přes LIKE)
      * @return InvoiceIsseudOverview[] - 2-úrovňové pole.
      *      První úroveň tvoří klíč typ dokladu a pod indexem \IUcto\Parser::PAGE_COUNT je počet dostupných stránek
      * @throws ConnectionException
@@ -200,21 +201,71 @@ class IUcto
             $filters['pageSize'] = $pageSize;
         }
         $allData = $this->handleRequest('invoice_issued', Connector::GET, $filters);
-        $pageCount = isset($allData[Parser::PAGE_COUNT]) ? $allData[Parser::PAGE_COUNT] : 1;
-        if (isset($allData[Parser::PAGE_COUNT])) {
-            unset($allData[Parser::PAGE_COUNT]);
-        }
+        return $this->groupListRows($allData, InvoiceIsseudOverview::class);
+    }
+
+    /**
+     * Rozdělí záznamy seznamu podle klíče typu dokladu, pod Parser::PAGE_COUNT je počet stránek.
+     * Odpověď bez `_embedded` (nebo prázdná) dává seznam bez záznamů.
+     *
+     * @param mixed $allData výsledek handleRequest()
+     * @param string $overviewClass
+     * @return array
+     */
+    private function groupListRows($allData, $overviewClass)
+    {
+        $allData = is_array($allData) ? $allData : array();
         $allDocuments = array();
-        $allDocuments[Parser::PAGE_COUNT] = $pageCount;
+        $allDocuments[Parser::PAGE_COUNT] = isset($allData[Parser::PAGE_COUNT]) ? $allData[Parser::PAGE_COUNT] : 1;
         foreach ($allData as $type => $typeData) {
+            if ($type === Parser::PAGE_COUNT || $type === Parser::LINKS || !is_array($typeData)) {
+                continue;
+            }
             foreach ($typeData as $data) {
-                if (isset($data['href'])) {
+                if (!is_array($data) || isset($data['href'])) {
                     continue;
                 }
-                $allDocuments[$type][] = new InvoiceIsseudOverview($data);
+                $allDocuments[$type][] = new $overviewClass($data);
             }
         }
         return $allDocuments;
+    }
+
+    /**
+     * Záznamy plochého seznamu pod klíčem $resource. Odpověď bez `_embedded` (nebo prázdná) dává prázdné pole.
+     *
+     * @param mixed $allData výsledek handleRequest()
+     * @param string $resource
+     * @return array[]
+     */
+    private function getListRows($allData, $resource)
+    {
+        if (!is_array($allData) || !isset($allData[$resource]) || !is_array($allData[$resource])) {
+            return array();
+        }
+        $rows = array();
+        foreach ($allData[$resource] as $data) {
+            if (!is_array($data) || isset($data['href'])) {
+                continue;
+            }
+            $rows[] = $data;
+        }
+        return $rows;
+    }
+
+    /**
+     * @param int|null $page
+     * @param int|null $pageSize
+     * @param array $filters
+     * @return array
+     */
+    private function withPaging($page, $pageSize, $filters)
+    {
+        if (isset($page) && isset($pageSize)) {
+            $filters['page'] = $page;
+            $filters['pageSize'] = $pageSize;
+        }
+        return $filters;
     }
 
     /**
@@ -759,8 +810,9 @@ class IUcto
             $filters['pageSize'] = $pageSize;
         }
         $rawData = $this->handleRequest('payment_received', Connector::GET, $filters);
-        $paginator = new Paginator($rawData['page'], $rawData['pageCount'], $rawData['pageSize']);
-        return new PaymentReceivedList($paginator, $rawData['payment_received'] ?? []);
+        $rawData = is_array($rawData) ? $rawData : array();
+        $paginator = new Paginator($rawData['page'] ?? 1, $rawData['pageCount'] ?? 1, $rawData['pageSize'] ?? 0);
+        return new PaymentReceivedList($paginator, $this->getListRows($rawData, 'payment_received'));
 
     }
 
@@ -1336,21 +1388,22 @@ class IUcto
     }
 
     /**
-     * Seznam objednávek vydaných
-     * @return OrderIssuedOverview[]
+     * Seznam objednávek přijatých
+     * @param int|null $page
+     * @param int|null $pageSize
+     * @param array $filters filtry list endpointu (např. sequence_code, filtruje se přes LIKE)
+     * @return OrderReceivedOverview[]
      * @throws ConnectionException
      * @throws ValidationException
      */
-    public function getOrderReceivedList()
+    public function getOrderReceivedList($page = null, $pageSize = null, $filters = [])
     {
-        $allData = $this->handleRequest('order_received', Connector::GET);
-        $ordersIssued = [];
-        if (isset($allData["order_received"])) {
-            foreach ($allData["order_received"] as $i => $data) {
-                $ordersIssued[] = new OrderReceivedOverview($data);
-            }
+        $allData = $this->handleRequest('order_received', Connector::GET, $this->withPaging($page, $pageSize, $filters));
+        $ordersReceived = [];
+        foreach ($this->getListRows($allData, 'order_received') as $data) {
+            $ordersReceived[] = new OrderReceivedOverview($data);
         }
-        return $ordersIssued;
+        return $ordersReceived;
     }
 
     /**
@@ -1403,18 +1456,19 @@ class IUcto
 
     /**
      * Seznam dobropisů vydaných
-     * @return CreditNoteIssuedOverview[]
+     * @param int|null $page
+     * @param int|null $pageSize
+     * @param array $filters filtry list endpointu (např. sequence_code, filtruje se přes LIKE)
+     * @return CreditNoteIsseudOverview[]
      * @throws ConnectionException
      * @throws ValidationException
      */
-    public function getCreditNoteIssuedList()
+    public function getCreditNoteIssuedList($page = null, $pageSize = null, $filters = [])
     {
-        $allData = $this->handleRequest('creditnote_issued', Connector::GET);
+        $allData = $this->handleRequest('creditnote_issued', Connector::GET, $this->withPaging($page, $pageSize, $filters));
         $creditNoteIssued = [];
-        if (isset($allData["creditnote_issued"])) {
-            foreach ($allData["creditnote_issued"] as $i => $data) {
-                $creditNoteIssued[] = new CreditNoteIsseudOverview($data);
-            }
+        foreach ($this->getListRows($allData, 'creditnote_issued') as $data) {
+            $creditNoteIssued[] = new CreditNoteIsseudOverview($data);
         }
         return $creditNoteIssued;
     }
@@ -1594,34 +1648,16 @@ class IUcto
      *
      * @param int|null $page
      * @param int|null $pageSize
+     * @param array $filters filtry list endpointu (např. sequence_code, filtruje se přes LIKE)
      * @return ProformaInvoiceIssuedOverview[] - 2-úrovňové pole.
      *      První úroveň tvoří klíč typ dokladu a pod indexem \IUcto\Parser::PAGE_COUNT je počet dostupných stránek
      * @throws ConnectionException
      * @throws ValidationException
      */
-    public function getProformaInvoiceIssued($page = null, $pageSize = null)
+    public function getProformaInvoiceIssued($page = null, $pageSize = null, $filters = [])
     {
-        $filters = array();
-        if (isset($page) && isset($pageSize)) {
-            $filters['page'] = $page;
-            $filters['pageSize'] = $pageSize;
-        }
-        $allData = $this->handleRequest('proforma_invoice_issued', Connector::GET, $filters);
-        $pageCount = isset($allData[Parser::PAGE_COUNT]) ? $allData[Parser::PAGE_COUNT] : 1;
-        if (isset($allData[Parser::PAGE_COUNT])) {
-            unset($allData[Parser::PAGE_COUNT]);
-        }
-        $allDocuments = array();
-        $allDocuments[Parser::PAGE_COUNT] = $pageCount;
-        foreach ($allData as $type => $typeData) {
-            foreach ($typeData as $data) {
-                if (isset($data['href'])) {
-                    continue;
-                }
-                $allDocuments[$type][] = new ProformaInvoiceIssuedOverview($data);
-            }
-        }
-        return $allDocuments;
+        $allData = $this->handleRequest('proforma_invoice_issued', Connector::GET, $this->withPaging($page, $pageSize, $filters));
+        return $this->groupListRows($allData, ProformaInvoiceIssuedOverview::class);
     }
 
     /**

@@ -33,13 +33,13 @@ class PaymentReceivedOverview extends PaymentOverview
     public function __construct(array $arrayData)
     {
         parent::__construct($arrayData);
-        if (!is_null($arrayData['invoice'])) {
+        if (isset($arrayData['invoice'])) {
             $this->invoice = new InvoiceIsseudOverview($arrayData['invoice']);
         } else {
             $this->invoice = null;
         }
 
-        if (!is_null($arrayData['creditnote'])) {
+        if (isset($arrayData['creditnote'])) {
             $this->creditnote = new CreditNoteReceivedOverview($arrayData['creditnote']);
         } else {
             $this->creditnote = null;
