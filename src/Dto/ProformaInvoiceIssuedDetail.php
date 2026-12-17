@@ -113,7 +113,7 @@ class ProformaInvoiceIssuedDetail extends ProformaInvoiceIssuedOverview
         if (isset($arrayData['bank_account']) && !empty($arrayData['bank_account'])) {
             $this->bankAccount = new BankAccount($arrayData['bank_account']);
         }
-        $this->dateVatPrev = Utils::getDateTimeFrom($arrayData['date_vat_prev']);
+        $this->dateVatPrev = Utils::getDateTimeFrom(Utils::getValueOrNull($arrayData, 'date_vat_prev'));
         $this->description = Utils::getValueOrNull($arrayData, 'description');
         $this->roundingType = Utils::getValueOrNull($arrayData, 'rounding_type');
         if (array_key_exists('items', $arrayData)) {

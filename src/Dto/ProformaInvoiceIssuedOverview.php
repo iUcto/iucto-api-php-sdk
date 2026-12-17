@@ -106,7 +106,7 @@ class ProformaInvoiceIssuedOverview extends RawData
         $this->sequenceCode = Utils::getValueOrNull($arrayData, 'sequence_code');
         $this->variableSymbol = Utils::getValueOrNull($arrayData, 'variable_symbol');
         $this->date = Utils::getDateTimeFrom($arrayData['date']);
-        $this->dateVat = Utils::getDateTimeFrom($arrayData['date_vat']);
+        $this->dateVat = Utils::getDateTimeFrom(Utils::getValueOrNull($arrayData, 'date_vat'));
         $this->maturityDate = Utils::getDateTimeFrom($arrayData['maturity_date']);
         $this->currency = Utils::getValueOrNull($arrayData, 'currency');
         $this->priceIncVat = Utils::getValueOrNull($arrayData, 'price_inc_vat');
